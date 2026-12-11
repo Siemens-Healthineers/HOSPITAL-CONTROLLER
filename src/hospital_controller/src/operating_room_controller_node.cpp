@@ -21,8 +21,8 @@ OperatingRoomControllerNode::OperatingRoomControllerNode(
     : Node("operating_room_controller_node", options) {
   this->declare_parameter<bool>("xray_active", false);
 
-  // The room starts clean with the X-ray reflecting the parameter value.
-  state_.cleanliness = OperatingRoomState::CLEAN;
+  // The room starts dirty with the X-ray reflecting the parameter value.
+  state_.cleanliness = OperatingRoomState::DIRTY;
   state_.xray_active = this->get_parameter("xray_active").as_bool();
 
   state_pub_ = this->create_publisher<OperatingRoomState>(
