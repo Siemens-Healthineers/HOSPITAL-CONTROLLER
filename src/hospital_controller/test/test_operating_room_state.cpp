@@ -81,7 +81,7 @@ class OperatingRoomStateTest : public testing::Test {
 TEST_F(OperatingRoomStateTest, LateSubscriberReceivesInitialState) {
   subscribe();
   ASSERT_TRUE(wait_for([this] { return !states_.empty(); }));
-  EXPECT_EQ(states_.back().cleanliness, OperatingRoomState::CLEAN);
+  EXPECT_EQ(states_.back().cleanliness, OperatingRoomState::DIRTY);
   EXPECT_TRUE(states_.back().xray_active);
 }
 
@@ -92,7 +92,7 @@ TEST_F(OperatingRoomStateTest, XrayParameterChangePublishesState) {
       controller_->set_parameter(rclcpp::Parameter("xray_active", false))
           .successful);
   ASSERT_TRUE(wait_for([this] { return !states_.back().xray_active; }));
-  EXPECT_EQ(states_.back().cleanliness, OperatingRoomState::CLEAN);
+  EXPECT_EQ(states_.back().cleanliness, OperatingRoomState::DIRTY);
 }
 
 TEST_F(OperatingRoomStateTest, CleanlinessChangeIsLatchedAndGetterIsPure) {
@@ -104,7 +104,7 @@ TEST_F(OperatingRoomStateTest, CleanlinessChangeIsLatchedAndGetterIsPure) {
   ASSERT_TRUE(get_client->wait_for_service(10s));
 
   auto request = std::make_shared<SetCleanliness::Request>();
-  request->target_state = OperatingRoomState::DIRTY;
+  request->target_state = OperatingRoomState::CLEAN;
   auto set_response = set_client->async_send_request(request);
   ASSERT_TRUE(ready(set_response));
   ASSERT_TRUE(set_response.get()->accepted);
@@ -112,15 +112,23 @@ TEST_F(OperatingRoomStateTest, CleanlinessChangeIsLatchedAndGetterIsPure) {
   // A subscriber joining after the change still sees the current state.
   subscribe();
   ASSERT_TRUE(wait_for([this] { return !states_.empty(); }));
-  EXPECT_EQ(states_.back().cleanliness, OperatingRoomState::DIRTY);
+  EXPECT_EQ(states_.back().cleanliness, OperatingRoomState::CLEAN);
 
   const auto published = states_.size();
   auto get_response = get_client->async_send_request(
       std::make_shared<GetOperatingRoomState::Request>());
   ASSERT_TRUE(ready(get_response));
-  EXPECT_EQ(get_response.get()->state.cleanliness, OperatingRoomState::DIRTY);
+  EXPECT_EQ(get_response.get()->state.cleanliness, OperatingRoomState::CLEAN);
   wait_for([] { return false; }, 200ms);
   EXPECT_EQ(states_.size(), published);
+
+  request->target_state = OperatingRoomState::DIRTY;
+  auto dirty_response = set_client->async_send_request(request);
+  ASSERT_TRUE(ready(dirty_response));
+  ASSERT_TRUE(dirty_response.get()->accepted);
+  ASSERT_TRUE(wait_for([this] {
+    return states_.back().cleanliness == OperatingRoomState::DIRTY;
+  }));
 }
 
 }  // namespace hospital_controller

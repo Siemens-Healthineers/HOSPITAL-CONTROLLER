@@ -180,7 +180,7 @@ starts from zero; there is no resume or automatic retest.
 
 ### Operating Room
 
-`hospital_controller::OperatingRoomControllerNode` starts CLEAN and exposes:
+`hospital_controller::OperatingRoomControllerNode` starts DIRTY and exposes:
 
 - `/hospital/operating_room/set_cleanliness` (`SetCleanliness`): target `0` = DIRTY, `1` = CLEAN; invalid values return `accepted=false`.
 - `/hospital/operating_room/get_state` (`GetOperatingRoomState`): returns current cleanliness and the simulated `xray_active` flag without publishing.
